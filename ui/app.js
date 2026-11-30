@@ -14,6 +14,9 @@
     previewIdx: -1,
     moveTarget: { drive: "public", path: "" },
     dragCounter: 0,
+    selected: new Set(),
+    lastSelectedIdx: -1,
+    suppressClick: false,
   };
 
   // --- DOM refs ---
@@ -52,6 +55,14 @@
     errorSub: $("error-sub"),
     retryBtn: $("retry-btn"),
     fileContainer: $("file-container"),
+    browser: $("browser"),
+    selectionBar: $("selection-bar"),
+    selectionCount: $("selection-count"),
+    selDownload: $("sel-download"),
+    selMove: $("sel-move"),
+    selDelete: $("sel-delete"),
+    selClear: $("sel-clear"),
+    marqueeBox: $("marquee-box"),
     dropOverlay: $("drop-overlay"),
     dropTargetLabel: $("drop-target-label"),
     uploadPanel: $("upload-panel"),
@@ -269,6 +280,9 @@
     state.drive = drive;
     state.path = path.replace(/^\/+|\/+$/g, "");
     state.filter = "";
+    state.selected.clear();
+    state.lastSelectedIdx = -1;
+    updateSelectionUI();
     el.searchInput.value = "";
     const targetHash = `#/${state.drive}${state.path ? "/" + encodePath(state.path) : ""}`;
     if (push && location.hash !== targetHash) {
@@ -384,13 +398,93 @@
     return state.path ? `${state.path}/${item.name}` : item.name;
   }
 
+  // --- Multi-selection helpers ---
+  function getSelectedItems() {
+    return sortedFilteredItems().filter((i) => state.selected.has(i.name));
+  }
+
+  function updateSelectionUI() {
+    const count = state.selected.size;
+    el.selectionBar.classList.toggle("hidden", count === 0);
+    el.fileContainer.classList.toggle("selecting", count > 0);
+    if (count > 0) {
+      el.selectionCount.textContent = `${count} selected`;
+    }
+    el.fileContainer.querySelectorAll("[data-item-name]").forEach((node) => {
+      const sel = state.selected.has(node.dataset.itemName);
+      node.classList.toggle("selected", sel);
+      const cb = node.querySelector(".row-check, .card-check");
+      if (cb) cb.checked = sel;
+    });
+    const allCb = $("select-all-cb");
+    if (allCb) {
+      const visible = sortedFilteredItems();
+      allCb.checked = visible.length > 0 && visible.every((i) => state.selected.has(i.name));
+      allCb.indeterminate = count > 0 && !allCb.checked;
+    }
+  }
+
+  function clearSelection() {
+    if (!state.selected.size) return;
+    state.selected.clear();
+    state.lastSelectedIdx = -1;
+    updateSelectionUI();
+  }
+
+  function toggleItemSelection(item, idx, shiftKey = false) {
+    const visible = sortedFilteredItems();
+    if (shiftKey && state.lastSelectedIdx >= 0 && state.lastSelectedIdx < visible.length) {
+      const [lo, hi] = idx < state.lastSelectedIdx ? [idx, state.lastSelectedIdx] : [state.lastSelectedIdx, idx];
+      for (let i = lo; i <= hi; i++) state.selected.add(visible[i].name);
+    } else {
+      if (state.selected.has(item.name)) state.selected.delete(item.name);
+      else state.selected.add(item.name);
+      state.lastSelectedIdx = idx;
+    }
+    updateSelectionUI();
+  }
+
+  function attachTouchLongPress(node, item, idx) {
+    let timer = null;
+    let sx = 0, sy = 0;
+    node.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      timer = setTimeout(() => {
+        timer = null;
+        state.suppressClick = true;
+        toggleItemSelection(item, idx, false);
+        navigator.vibrate?.(15);
+      }, 450);
+    }, { passive: true });
+    node.addEventListener("touchmove", (e) => {
+      if (!timer) return;
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }, { passive: true });
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    node.addEventListener("touchend", cancel);
+    node.addEventListener("touchcancel", cancel);
+  }
+
   function renderItems() {
     const items = sortedFilteredItems();
+    // Prune any selected names no longer in the folder
+    const present = new Set(state.items.map((i) => i.name));
+    for (const name of [...state.selected]) {
+      if (!present.has(name)) state.selected.delete(name);
+    }
+
     el.fileContainer.innerHTML = "";
     el.fileContainer.className = state.view === "grid" ? "file-grid" : "file-list";
 
     if (items.length === 0) {
       el.emptyState.classList.remove("hidden");
+      updateSelectionUI();
       return;
     }
     el.emptyState.classList.add("hidden");
@@ -400,28 +494,37 @@
       const hdr = document.createElement("div");
       hdr.className = "list-header";
       hdr.innerHTML = `
+        <input id="select-all-cb" class="row-check" type="checkbox" aria-label="Select all" title="Select all" />
         <span></span>
         <span>Name</span>
         <span class="list-header-right list-header-date">Last modified</span>
         <span class="list-header-right">File size</span>
         <span></span>
       `;
+      hdr.querySelector("#select-all-cb").addEventListener("change", (e) => {
+        if (e.target.checked) items.forEach((i) => state.selected.add(i.name));
+        else state.selected.clear();
+        updateSelectionUI();
+      });
       frag.appendChild(hdr);
     }
 
-    for (const item of items) {
+    items.forEach((item, idx) => {
       const kind = fileKind(item);
       const rel = itemRelPath(item);
       const url = cpUrl(state.drive, rel, item.isDir);
+      const isSel = state.selected.has(item.name);
 
       if (state.view === "grid") {
         const card = document.createElement("div");
-        card.className = "file-card";
+        card.className = `file-card${isSel ? " selected" : ""}`;
+        card.dataset.itemName = item.name;
         const thumbHtml = (kind === "image" && item.ext.toLowerCase() !== "svg")
           ? `<img src="${url}?th=w" loading="lazy" alt="" onerror="this.replaceWith(document.createRange().createContextualFragment('${iconSvg(kind).replace(/'/g, "\\'")}'))" />`
           : iconSvg(kind);
 
         card.innerHTML = `
+          <input class="card-check" type="checkbox" ${isSel ? "checked" : ""} aria-label="Select ${escapeAttr(item.name)}" />
           <div class="file-thumb">${thumbHtml}</div>
           <div class="file-card-body">
             <div class="file-card-info">
@@ -431,11 +534,20 @@
             <button class="more-btn" aria-label="Actions" title="Actions">⋮</button>
           </div>
         `;
+        card.querySelector(".card-check").addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleItemSelection(item, idx, e.shiftKey);
+        });
         card.addEventListener("click", (e) => {
+          if (state.suppressClick) { state.suppressClick = false; return; }
           if (e.target.closest(".more-btn")) {
             e.stopPropagation();
             const r = e.target.closest(".more-btn").getBoundingClientRect();
             openContextMenu(item, r.left, r.bottom + 4);
+            return;
+          }
+          if (e.ctrlKey || e.metaKey || e.shiftKey || state.selected.size > 0) {
+            toggleItemSelection(item, idx, e.shiftKey);
             return;
           }
           openItem(item);
@@ -444,25 +556,37 @@
           e.preventDefault();
           openContextMenu(item, e.clientX, e.clientY);
         });
+        attachTouchLongPress(card, item, idx);
         frag.appendChild(card);
       } else {
         const row = document.createElement("div");
-        row.className = "file-row";
+        row.className = `file-row${isSel ? " selected" : ""}`;
+        row.dataset.itemName = item.name;
         const rowThumb = (kind === "image" && item.ext.toLowerCase() !== "svg")
           ? `<img class="row-thumb" src="${url}?th=w" loading="lazy" alt="" onerror="this.replaceWith(document.createRange().createContextualFragment('${iconSvg(kind).replace(/'/g, "\\'")}'))" />`
           : iconSvg(kind);
         row.innerHTML = `
+          <input class="row-check" type="checkbox" ${isSel ? "checked" : ""} aria-label="Select ${escapeAttr(item.name)}" />
           ${rowThumb}
           <div class="file-name truncate" title="${escapeAttr(item.name)}">${escapeHtml(item.name)}</div>
           <div class="file-row-date">${formatDate(item.ts)}</div>
           <div class="file-row-size">${item.isDir ? "—" : formatBytes(item.size)}</div>
           <button class="more-btn" aria-label="Actions" title="Actions">⋮</button>
         `;
+        row.querySelector(".row-check").addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleItemSelection(item, idx, e.shiftKey);
+        });
         row.addEventListener("click", (e) => {
+          if (state.suppressClick) { state.suppressClick = false; return; }
           if (e.target.closest(".more-btn")) {
             e.stopPropagation();
             const r = e.target.closest(".more-btn").getBoundingClientRect();
             openContextMenu(item, r.left - 130, r.bottom + 4);
+            return;
+          }
+          if (e.ctrlKey || e.metaKey || e.shiftKey || state.selected.size > 0) {
+            toggleItemSelection(item, idx, e.shiftKey);
             return;
           }
           openItem(item);
@@ -471,10 +595,12 @@
           e.preventDefault();
           openContextMenu(item, e.clientX, e.clientY);
         });
+        attachTouchLongPress(row, item, idx);
         frag.appendChild(row);
       }
-    }
+    });
     el.fileContainer.appendChild(frag);
+    updateSelectionUI();
   }
 
   function escapeHtml(s) {
@@ -552,8 +678,15 @@
   // --- Context Menu ---
   function openContextMenu(item, x, y) {
     state.ctxItem = item;
+    const bulk = state.selected.has(item.name) && state.selected.size > 1;
+    const openBtn = el.ctxMenu.querySelector('[data-action="open"]');
     const dlBtn = el.ctxMenu.querySelector('[data-action="download"]');
-    dlBtn.textContent = item.isDir ? "Download as ZIP" : "Download";
+    const renBtn = el.ctxMenu.querySelector('[data-action="rename"]');
+    openBtn.classList.toggle("hidden", bulk);
+    renBtn.classList.toggle("hidden", bulk);
+    dlBtn.textContent = bulk
+      ? `Download (${state.selected.size})`
+      : (item.isDir ? "Download as ZIP" : "Download");
     el.ctxMenu.classList.remove("hidden");
     const rect = el.ctxMenu.getBoundingClientRect();
     const left = Math.min(x, window.innerWidth - rect.width - 8);
@@ -570,20 +703,36 @@
     if (!e.target.closest("#context-menu")) closeContextMenu();
   });
 
+  function downloadItems(items) {
+    items.forEach((it, idx) => {
+      const url = cpUrl(state.drive, itemRelPath(it), it.isDir);
+      const href = it.isDir ? `${url}?zip` : `${url}?dl`;
+      setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = it.isDir ? `${it.name}.zip` : it.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, idx * 200);
+    });
+  }
+
   el.ctxMenu.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn || !state.ctxItem) return;
     const item = state.ctxItem;
+    const targets = (state.selected.has(item.name) && state.selected.size > 1)
+      ? getSelectedItems()
+      : [item];
     const action = btn.dataset.action;
     closeContextMenu();
 
     if (action === "open") openItem(item);
-    else if (action === "download") {
-      const url = cpUrl(state.drive, itemRelPath(item), item.isDir);
-      window.location.href = item.isDir ? `${url}?zip` : `${url}?dl`;
-    } else if (action === "rename") openRenameModal(item);
-    else if (action === "move") openMoveModal(item);
-    else if (action === "delete") openDeleteModal(item);
+    else if (action === "download") downloadItems(targets);
+    else if (action === "rename") openRenameModal(item);
+    else if (action === "move") openMoveModal(targets);
+    else if (action === "delete") openDeleteModal(targets);
   });
 
   // --- Uploads (streaming PUT with progress & speed) ---
@@ -740,7 +889,22 @@
   document.querySelectorAll(".modal-close").forEach((b) => b.addEventListener("click", closeModals));
   el.modalBackdrop.addEventListener("click", (e) => { if (e.target === el.modalBackdrop) closeModals(); });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeModals(); closeContextMenu(); }
+    const inInput = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+    const modalOpen = !el.modalBackdrop.classList.contains("hidden");
+    if (e.key === "Escape") {
+      if (modalOpen) closeModals();
+      else clearSelection();
+      closeContextMenu();
+    }
+    if (!modalOpen && !inInput && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      sortedFilteredItems().forEach((i) => state.selected.add(i.name));
+      updateSelectionUI();
+    }
+    if (!modalOpen && !inInput && e.key === "Delete" && state.selected.size > 0) {
+      e.preventDefault();
+      openDeleteModal(getSelectedItems());
+    }
     if (!el.previewModal.classList.contains("hidden")) {
       if (e.key === "ArrowLeft") el.previewPrev.click();
       if (e.key === "ArrowRight") el.previewNext.click();
@@ -849,12 +1013,15 @@
     });
   }
 
-  // Move modal
-  let moveItem = null;
-  async function openMoveModal(item) {
-    moveItem = item;
+  // Move modal (supports 1 or multiple items)
+  let moveItems = [];
+  async function openMoveModal(items) {
+    moveItems = Array.isArray(items) ? items : [items];
+    if (!moveItems.length) return;
     state.moveTarget = { drive: state.drive, path: state.path };
-    el.moveTitle.textContent = `Move "${item.name}"`;
+    el.moveTitle.textContent = moveItems.length === 1
+      ? `Move "${moveItems[0].name}"`
+      : `Move ${moveItems.length} items`;
     el.moveError.classList.add("hidden");
     showModal(el.moveModal);
     await renderMoveBrowser();
@@ -876,8 +1043,9 @@
     el.moveList.innerHTML = `<div class="move-row">Loading…</div>`;
 
     try {
+      const movingNames = new Set(moveItems.map((m) => m.name));
       const items = await fetchDirItems(state.moveTarget.drive, state.moveTarget.path);
-      const dirs = items.filter((i) => i.isDir && !(state.moveTarget.drive === state.drive && state.moveTarget.path === state.path && i.name === moveItem.name));
+      const dirs = items.filter((i) => i.isDir && !(state.moveTarget.drive === state.drive && state.moveTarget.path === state.path && movingNames.has(i.name)));
       el.moveList.innerHTML = "";
 
       if (state.moveTarget.path) {
@@ -914,46 +1082,137 @@
   }
 
   el.moveSubmit.addEventListener("click", async () => {
-    if (!moveItem) return;
+    if (!moveItems.length) return;
     el.moveError.classList.add("hidden");
-    const src = cpUrl(state.drive, itemRelPath(moveItem), false);
-    const dstRel = state.moveTarget.path ? `${state.moveTarget.path}/${moveItem.name}` : moveItem.name;
-    const dst = `/${state.moveTarget.drive}/${encodePath(dstRel)}`;
-    const res = await fetch(`${src}?move=${encodeURIComponent(dst)}`, {
-      method: "POST",
-      credentials: "same-origin",
-    });
-    if (!res.ok) {
-      el.moveError.textContent = `Move failed (${res.status})`;
-      el.moveError.classList.remove("hidden");
-      return;
+    let moved = 0;
+    for (const it of moveItems) {
+      const src = cpUrl(state.drive, itemRelPath(it), false);
+      const dstRel = state.moveTarget.path ? `${state.moveTarget.path}/${it.name}` : it.name;
+      const dst = `/${state.moveTarget.drive}/${encodePath(dstRel)}`;
+      const res = await fetch(`${src}?move=${encodeURIComponent(dst)}`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      if (!res.ok) {
+        el.moveError.textContent = `Move failed for "${it.name}" (${res.status})`;
+        el.moveError.classList.remove("hidden");
+        if (moved > 0) loadFolder();
+        return;
+      }
+      moved++;
     }
     closeModals();
-    toast(`Moved "${moveItem.name}"`);
+    clearSelection();
+    toast(moved === 1 ? `Moved "${moveItems[0].name}"` : `Moved ${moved} items`);
     loadFolder();
   });
 
-  // Delete modal
-  let deleteTarget = null;
-  function openDeleteModal(item) {
-    deleteTarget = item;
-    el.confirmTitle.textContent = `Delete ${item.isDir ? "folder" : "file"}?`;
-    el.confirmMessage.textContent = `Are you sure you want to permanently delete "${item.name}"?${item.isDir ? " Everything inside it will be removed." : ""}`;
+  // Delete modal (supports 1 or multiple items)
+  let deleteTargets = [];
+  function openDeleteModal(items) {
+    deleteTargets = Array.isArray(items) ? items : [items];
+    if (!deleteTargets.length) return;
+    if (deleteTargets.length === 1) {
+      const item = deleteTargets[0];
+      el.confirmTitle.textContent = `Remove ${item.isDir ? "folder" : "file"}?`;
+      el.confirmMessage.textContent = `Are you sure you want to permanently remove "${item.name}"?${item.isDir ? " Everything inside it will be deleted." : ""}`;
+    } else {
+      el.confirmTitle.textContent = `Remove ${deleteTargets.length} items?`;
+      el.confirmMessage.textContent = `Are you sure you want to permanently remove ${deleteTargets.length} selected items? This cannot be undone.`;
+    }
     showModal(el.confirmModal);
   }
   el.confirmSubmit.addEventListener("click", async () => {
-    if (!deleteTarget) return;
-    const url = cpUrl(state.drive, itemRelPath(deleteTarget), false);
-    const res = await fetch(`${url}?delete`, { method: "POST", credentials: "same-origin" });
+    if (!deleteTargets.length) return;
+    const list = [...deleteTargets];
     closeModals();
-    if (!res.ok) {
-      toast(`Delete failed (${res.status})`, true);
-      return;
+    let okCount = 0;
+    let lastErr = 0;
+    for (const item of list) {
+      const url = cpUrl(state.drive, itemRelPath(item), false);
+      const res = await fetch(`${url}?delete`, { method: "POST", credentials: "same-origin" });
+      if (res.ok) okCount++;
+      else lastErr = res.status;
     }
-    toast(`Deleted "${deleteTarget.name}"`);
+    clearSelection();
+    if (okCount === list.length) {
+      toast(okCount === 1 ? `Removed "${list[0].name}"` : `Removed ${okCount} items`);
+    } else if (okCount > 0) {
+      toast(`Removed ${okCount} of ${list.length} items (last error ${lastErr})`, true);
+    } else {
+      toast(`Delete failed (${lastErr})`, true);
+    }
     loadFolder();
     refreshUsage();
   });
+
+  // Bulk selection bar buttons
+  el.selDownload.addEventListener("click", () => downloadItems(getSelectedItems()));
+  el.selMove.addEventListener("click", () => openMoveModal(getSelectedItems()));
+  el.selDelete.addEventListener("click", () => openDeleteModal(getSelectedItems()));
+  el.selClear.addEventListener("click", clearSelection);
+
+  // Desktop drag-to-select (marquee rectangle)
+  (() => {
+    let dragging = false;
+    let active = false;
+    let startX = 0, startY = 0;
+    let baseSelection = new Set();
+
+    el.browser.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest("button, a, input, select, .list-header")) return;
+      dragging = true;
+      active = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseSelection = (e.ctrlKey || e.metaKey || e.shiftKey) ? new Set(state.selected) : new Set();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!active && Math.hypot(dx, dy) < 6) return;
+      if (!active) {
+        active = true;
+        el.marqueeBox.classList.remove("hidden");
+      }
+      const left = Math.min(startX, e.clientX);
+      const top = Math.min(startY, e.clientY);
+      const width = Math.abs(dx);
+      const height = Math.abs(dy);
+      el.marqueeBox.style.left = `${left}px`;
+      el.marqueeBox.style.top = `${top}px`;
+      el.marqueeBox.style.width = `${width}px`;
+      el.marqueeBox.style.height = `${height}px`;
+
+      const right = left + width;
+      const bottom = top + height;
+      const next = new Set(baseSelection);
+      el.fileContainer.querySelectorAll("[data-item-name]").forEach((node) => {
+        const r = node.getBoundingClientRect();
+        if (r.right >= left && r.left <= right && r.bottom >= top && r.top <= bottom) {
+          next.add(node.dataset.itemName);
+        }
+      });
+      state.selected = next;
+      updateSelectionUI();
+    });
+
+    window.addEventListener("mouseup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (active) {
+        active = false;
+        el.marqueeBox.classList.add("hidden");
+        state.suppressClick = true;
+        setTimeout(() => { state.suppressClick = false; }, 0);
+      } else if (!e.target.closest("[data-item-name]") && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
+        clearSelection();
+      }
+    });
+  })();
 
   // --- Controls ---
   el.navPublic.addEventListener("click", () => navigate("public", ""));

@@ -44,6 +44,15 @@
 
       <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
 
+      <!-- Bulk selection action bar (shown when 1+ items selected) -->
+      <div id="selection-bar" class="selection-bar hidden">
+        <span id="selection-count" class="selection-count">0 selected</span>
+        <button id="sel-download" class="g-btn" type="button">Download</button>
+        <button id="sel-move" class="g-btn" type="button">Move…</button>
+        <button id="sel-delete" class="g-btn g-btn-red" type="button">Remove</button>
+        <button id="sel-clear" class="g-btn" type="button" title="Clear selection">Clear</button>
+      </div>
+
       <div class="sub-controls">
         <select id="sort-select" class="g-select" aria-label="Sort by" title="Sort order">
           <option value="name-asc">Name A–Z</option>
@@ -148,6 +157,9 @@
       </main>
     </div>
   </div>
+
+  <!-- Marquee drag-select rectangle -->
+  <div id="marquee-box" class="marquee-box hidden"></div>
 
   <!-- Drag & Drop Overlay -->
   <div id="drop-overlay" class="drop-overlay hidden">
