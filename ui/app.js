@@ -6,7 +6,7 @@
     path: "",            // relative path inside drive, e.g. "Photos/2026" (no leading/trailing slash)
     user: null,          // null (guest) | "heatch"
     items: [],           // { name, href, isDir, size, ts, ext }
-    view: localStorage.getItem("gc_view") || "grid",
+    view: localStorage.getItem("gc_view") || "list",
     sort: localStorage.getItem("gc_sort") || "name-asc",
     filter: "",
     ctxItem: null,
@@ -29,8 +29,11 @@
     usagePct: $("usage-pct"),
     usageFill: $("usage-fill"),
     usageText: $("usage-text"),
-    themeToggle: $("theme-toggle"),
+    newBtn: $("new-btn"),
+    newMenu: $("new-menu"),
     searchInput: $("search-input"),
+    searchBtn: $("search-btn"),
+    userName: $("user-name"),
     authBtn: $("auth-btn"),
     authBtnLabel: $("auth-btn-label"),
     breadcrumbs: $("breadcrumbs"),
@@ -166,17 +169,18 @@
     setTimeout(() => t.remove(), 3200);
   }
 
-  // --- Theme ---
-  function initTheme() {
-    const saved = localStorage.getItem("gc_theme");
-    if (saved) document.documentElement.setAttribute("data-theme", saved);
-  }
-  el.themeToggle.addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const isDark = cur === "dark" || (!cur && matchMedia("(prefers-color-scheme: dark)").matches);
-    const next = isDark ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("gc_theme", next);
+  // --- NEW button dropdown ---
+  function closeNewMenu() { el.newMenu.classList.add("hidden"); }
+  el.newBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    el.newMenu.classList.toggle("hidden");
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".new-wrap")) closeNewMenu();
+  });
+  el.searchBtn.addEventListener("click", () => {
+    state.filter = el.searchInput.value;
+    renderItems();
   });
 
   // --- Usage ---
@@ -191,7 +195,7 @@
       el.usageFill.classList.remove("warn", "danger");
       if (pct >= 95) el.usageFill.classList.add("danger");
       else if (pct >= 80) el.usageFill.classList.add("warn");
-      el.usageText.textContent = `${formatBytes(d.used)} / ${formatBytes(d.total)} used`;
+      el.usageText.textContent = `${formatBytes(d.used)} of ${formatBytes(d.total)} used`;
     } catch {
       // ignore transient error
     }
@@ -200,8 +204,9 @@
   // --- Auth ---
   function updateAuthUI() {
     const loggedIn = Boolean(state.user);
-    el.authBtnLabel.textContent = loggedIn ? `${state.user} (Log out)` : "Log in";
-    el.privateBadge.textContent = loggedIn ? "Unlocked" : "Locked";
+    el.userName.textContent = loggedIn ? state.user : "Guest";
+    el.authBtnLabel.textContent = loggedIn ? "Sign out" : "Sign in";
+    el.privateBadge.textContent = loggedIn ? "" : "Locked";
     el.privateBadge.classList.toggle("unlocked", loggedIn);
     el.navPrivateIcon.innerHTML = loggedIn
       ? `<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>`
@@ -391,6 +396,19 @@
     el.emptyState.classList.add("hidden");
 
     const frag = document.createDocumentFragment();
+    if (state.view === "list") {
+      const hdr = document.createElement("div");
+      hdr.className = "list-header";
+      hdr.innerHTML = `
+        <span></span>
+        <span>Name</span>
+        <span class="list-header-right list-header-date">Last modified</span>
+        <span class="list-header-right">File size</span>
+        <span></span>
+      `;
+      frag.appendChild(hdr);
+    }
+
     for (const item of items) {
       const kind = fileKind(item);
       const rel = itemRelPath(item);
@@ -430,8 +448,11 @@
       } else {
         const row = document.createElement("div");
         row.className = "file-row";
+        const rowThumb = (kind === "image" && item.ext.toLowerCase() !== "svg")
+          ? `<img class="row-thumb" src="${url}?th=w" loading="lazy" alt="" onerror="this.replaceWith(document.createRange().createContextualFragment('${iconSvg(kind).replace(/'/g, "\\'")}'))" />`
+          : iconSvg(kind);
         row.innerHTML = `
-          ${iconSvg(kind)}
+          ${rowThumb}
           <div class="file-name truncate" title="${escapeAttr(item.name)}">${escapeHtml(item.name)}</div>
           <div class="file-row-date">${formatDate(item.ts)}</div>
           <div class="file-row-size">${item.isDir ? "—" : formatBytes(item.size)}</div>
@@ -515,7 +536,7 @@
           ${iconSvg(kind)}
           <p class="state-title">${escapeHtml(item.name)}</p>
           <p class="state-sub">${formatBytes(item.size)} — No inline preview for this file type.</p>
-          <a class="btn btn-primary" href="${url}?dl" download="${escapeAttr(item.name)}">Download file</a>
+          <a class="g-btn g-btn-blue" href="${url}?dl" download="${escapeAttr(item.name)}">Download file</a>
         </div>
       `;
     }
@@ -630,8 +651,8 @@
     }
   }
 
-  el.uploadBtn.addEventListener("click", () => el.fileInput.click());
-  el.uploadFolderBtn.addEventListener("click", () => el.folderInput.click());
+  el.uploadBtn.addEventListener("click", () => { closeNewMenu(); el.fileInput.click(); });
+  el.uploadFolderBtn.addEventListener("click", () => { closeNewMenu(); el.folderInput.click(); });
   el.fileInput.addEventListener("change", () => {
     const entries = [...el.fileInput.files].map((f) => ({ file: f, relPath: f.name }));
     el.fileInput.value = "";
@@ -787,6 +808,7 @@
   });
 
   el.mkdirBtn.addEventListener("click", () => {
+    closeNewMenu();
     openPrompt({
       title: "New folder",
       label: "Folder name",
@@ -844,7 +866,7 @@
     for (const d of drives) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `btn ${state.moveTarget.drive === d ? "btn-primary" : "btn-secondary"}`;
+      b.className = `g-btn ${state.moveTarget.drive === d ? "g-btn-blue" : ""}`;
       b.textContent = d === "private" ? "Private" : "Public";
       b.onclick = () => { state.moveTarget = { drive: d, path: "" }; renderMoveBrowser(); };
       el.moveDriveTabs.appendChild(b);
@@ -973,7 +995,6 @@
 
   // --- Boot ---
   async function init() {
-    initTheme();
     el.viewGrid.classList.toggle("active", state.view === "grid");
     el.viewList.classList.toggle("active", state.view === "list");
     await checkAuth();

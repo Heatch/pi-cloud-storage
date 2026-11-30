@@ -5,174 +5,175 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Geraldo Cloud</title>
   <link rel="stylesheet" href="/style.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%233b82f6' d='M9 24h14.5a5.5 5.5 0 0 0 .8-10.94A7.5 7.5 0 0 0 9.6 10.7 5.5 5.5 0 0 0 9 24z'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23555'/%3E%3Cpath fill='%23fff' d='M9 22h14a4.5 4.5 0 0 0 .7-8.95A6.2 6.2 0 0 0 10.2 11.2 4.5 4.5 0 0 0 9 22z'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Mobile sidebar backdrop -->
-    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M6.5 19h11.25a4.25 4.25 0 0 0 .62-8.45A6 6 0 0 0 6.88 8.6 4.25 4.25 0 0 0 6.5 19z"/>
-        </svg>
-        <span class="brand-name">Geraldo Cloud</span>
-      </div>
-
-      <nav class="nav-list" aria-label="Drives">
-        <button class="nav-item active" data-drive="public" id="nav-public">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-          <span>Public</span>
-        </button>
-        <button class="nav-item" data-drive="private" id="nav-private">
-          <svg id="nav-private-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Private</span>
-          <span class="badge" id="private-badge">Locked</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-spacer"></div>
-
-      <!-- Storage Usage -->
-      <div class="usage-card" id="usage-card">
-        <div class="usage-header">
-          <span class="usage-title">Storage</span>
-          <span class="usage-pct" id="usage-pct">—</span>
-        </div>
-        <div class="usage-track">
-          <div class="usage-fill" id="usage-fill" style="width: 0%"></div>
-        </div>
-        <div class="usage-sub" id="usage-text">Loading…</div>
-      </div>
-
-      <div class="sidebar-footer">
-        <a href="/cp/" class="advanced-link" title="Open full copyparty interface (resumable uploads, etc.)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Advanced UI</span>
-        </a>
-        <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main">
-      <!-- Top Bar -->
-      <header class="topbar">
-        <button id="menu-btn" class="icon-btn mobile-only" aria-label="Menu">
+    <!-- Top global bar (#f1f1f1, 2015 Google bar) -->
+    <header class="top-header">
+      <div class="header-left">
+        <button id="menu-btn" class="icon-btn mobile-only" aria-label="Menu" title="Menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
-
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="search-input" type="search" placeholder="Filter this folder…" autocomplete="off" />
-        </div>
-
-        <div class="topbar-actions">
-          <button id="auth-btn" class="btn btn-secondary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-            <span id="auth-btn-label">Log in</span>
-          </button>
-        </div>
-      </header>
-
-      <!-- Sub-toolbar: Breadcrumbs & Actions -->
-      <div class="toolbar">
-        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
-
-        <div class="toolbar-controls">
-          <input type="file" id="file-input" multiple hidden />
-          <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
-
-          <div class="upload-group">
-            <button id="upload-btn" class="btn btn-primary">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Upload</span>
-            </button>
-            <button id="upload-folder-btn" class="btn btn-secondary" title="Upload folder">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 11 15 14"/></svg>
-              <span class="desktop-only">Folder</span>
-            </button>
-          </div>
-
-          <button id="mkdir-btn" class="btn btn-secondary" title="New folder">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-            <span class="desktop-only">New folder</span>
-          </button>
-
-          <select id="sort-select" class="select-input" aria-label="Sort by">
-            <option value="name-asc">Name A–Z</option>
-            <option value="name-desc">Name Z–A</option>
-            <option value="date-desc">Newest</option>
-            <option value="date-asc">Oldest</option>
-            <option value="size-desc">Largest</option>
-            <option value="size-asc">Smallest</option>
-          </select>
-
-          <div class="view-toggle" role="group" aria-label="View mode">
-            <button id="view-grid" class="icon-btn active" title="Grid view" aria-label="Grid view">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            </button>
-            <button id="view-list" class="icon-btn" title="List view" aria-label="List view">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            </button>
-          </div>
-        </div>
+        <div class="wordmark">Geraldo <span>Cloud</span></div>
       </div>
 
-      <!-- File Browser Area -->
-      <section id="browser" class="browser">
+      <div class="search-bar">
+        <input id="search-input" type="search" placeholder="Search folder" autocomplete="off" />
+        <button id="search-btn" class="search-submit" type="button" title="Search" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </button>
+      </div>
+
+      <div class="header-right">
+        <span id="user-name" class="user-label">Guest</span>
+        <button id="auth-btn" class="g-btn" type="button">
+          <span id="auth-btn-label">Sign in</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-header toolbar (white, breadcrumbs + view/sort tools) -->
+    <div class="sub-header">
+      <div class="sub-left">
+        <svg class="drive-logo" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" aria-hidden="true">
+          <path d="M6.5 18.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 8.7 4 4 0 0 0 6.5 18.5z" fill="#888" stroke="none"/>
+        </svg>
+        <span class="drive-title">Drive</span>
+      </div>
+
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
+
+      <div class="sub-controls">
+        <select id="sort-select" class="g-select" aria-label="Sort by" title="Sort order">
+          <option value="name-asc">Name A–Z</option>
+          <option value="name-desc">Name Z–A</option>
+          <option value="date-desc">Last modified (newest)</option>
+          <option value="date-asc">Last modified (oldest)</option>
+          <option value="size-desc">File size (largest)</option>
+          <option value="size-asc">File size (smallest)</option>
+        </select>
+
+        <div class="tool-group" role="group" aria-label="View mode">
+          <button id="view-list" class="tool-btn active" title="List view" aria-label="List view">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+          <button id="view-grid" class="tool-btn" title="Grid view" aria-label="Grid view">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </button>
+        </div>
+
+        <a href="/cp/" class="tool-btn" title="Advanced UI (copyparty)" aria-label="Advanced UI">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- Workspace body: Left sidebar + Main file pane -->
+    <div class="workspace">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <aside id="sidebar" class="sidebar">
+        <!-- Classic 2015 red NEW button + dropdown -->
+        <div class="new-wrap">
+          <button id="new-btn" class="btn-new" type="button">NEW</button>
+          <div id="new-menu" class="dropdown-menu hidden" role="menu">
+            <button id="mkdir-btn" class="dd-item" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+              <span>New folder</span>
+            </button>
+            <div class="dd-sep"></div>
+            <button id="upload-btn" class="dd-item" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>File upload</span>
+            </button>
+            <button id="upload-folder-btn" class="dd-item" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 11 15 14"/></svg>
+              <span>Folder upload</span>
+            </button>
+          </div>
+          <input type="file" id="file-input" multiple hidden />
+          <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
+        </div>
+
+        <nav class="nav-list" aria-label="Drives">
+          <button class="nav-item active" data-drive="public" id="nav-public" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+            <span>Public</span>
+          </button>
+          <button class="nav-item" data-drive="private" id="nav-private" type="button">
+            <svg id="nav-private-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Private</span>
+            <span class="nav-status" id="private-badge">Locked</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+
+        <!-- Subtle 2015 storage indicator -->
+        <div class="usage-block" id="usage-card">
+          <div class="usage-track">
+            <div class="usage-fill" id="usage-fill" style="width: 0%"></div>
+          </div>
+          <div class="usage-line">
+            <span id="usage-text">Loading storage…</span>
+            <span id="usage-pct" class="usage-pct"></span>
+          </div>
+          <a href="/cp/" class="sidebar-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span>Advanced uploader</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- File list / grid pane -->
+      <main id="browser" class="browser">
         <div id="loading-state" class="state-box hidden">
           <div class="spinner"></div>
-          <p>Loading files…</p>
+          <p>Loading…</p>
         </div>
 
         <div id="empty-state" class="state-box hidden">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           <p class="state-title">This folder is empty</p>
-          <p class="state-sub">Drag and drop files or folders here, or click Upload.</p>
+          <p class="state-sub">Drop files here or use the NEW button.</p>
         </div>
 
         <div id="error-state" class="state-box hidden">
           <p class="state-title" id="error-title">Could not load folder</p>
           <p class="state-sub" id="error-sub"></p>
-          <button id="retry-btn" class="btn btn-secondary">Retry</button>
+          <button id="retry-btn" class="g-btn" type="button">Retry</button>
         </div>
 
-        <div id="file-container" class="file-grid"></div>
-      </section>
-    </main>
+        <div id="file-container" class="file-list"></div>
+      </main>
+    </div>
   </div>
 
   <!-- Drag & Drop Overlay -->
   <div id="drop-overlay" class="drop-overlay hidden">
     <div class="drop-box">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <p>Drop files or folders to upload</p>
+      <p>Drop files to instantly upload them</p>
       <span id="drop-target-label">into Public</span>
     </div>
   </div>
 
-  <!-- Upload Queue Panel -->
+  <!-- Upload Queue Panel (2015 Drive dark header) -->
   <div id="upload-panel" class="upload-panel hidden">
     <div class="upload-panel-header">
       <span id="upload-panel-title">Uploads</span>
-      <button id="upload-panel-close" class="icon-btn" aria-label="Close">&times;</button>
+      <button id="upload-panel-close" class="upload-close" aria-label="Close">&times;</button>
     </div>
     <div id="upload-list" class="upload-list"></div>
   </div>
 
   <!-- Context Menu -->
   <div id="context-menu" class="context-menu hidden" role="menu">
-    <button class="ctx-item" data-action="open">Open / Preview</button>
+    <button class="ctx-item" data-action="open">Preview</button>
     <button class="ctx-item" data-action="download">Download</button>
-    <button class="ctx-item" data-action="rename">Rename</button>
-    <button class="ctx-item" data-action="move">Move…</button>
+    <button class="ctx-item" data-action="rename">Rename…</button>
+    <button class="ctx-item" data-action="move">Move to…</button>
     <div class="ctx-sep"></div>
-    <button class="ctx-item ctx-danger" data-action="delete">Delete</button>
+    <button class="ctx-item ctx-danger" data-action="delete">Remove</button>
   </div>
 
   <!-- Modal Backdrop & Dialogs -->
@@ -180,8 +181,8 @@
     <!-- Login Modal -->
     <div id="login-modal" class="modal hidden" role="dialog" aria-labelledby="login-title">
       <div class="modal-header">
-        <h2 id="login-title">Sign in to Private</h2>
-        <button class="icon-btn modal-close" aria-label="Close">&times;</button>
+        <h2 id="login-title">Sign in</h2>
+        <button class="modal-x modal-close" aria-label="Close">&times;</button>
       </div>
       <form id="login-form" class="modal-body">
         <label class="field">
@@ -194,8 +195,8 @@
         </label>
         <p id="login-error" class="form-error hidden"></p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="login-submit">Log in</button>
+          <button type="button" class="g-btn modal-close">Cancel</button>
+          <button type="submit" class="g-btn g-btn-blue" id="login-submit">Sign in</button>
         </div>
       </form>
     </div>
@@ -204,7 +205,7 @@
     <div id="prompt-modal" class="modal hidden" role="dialog" aria-labelledby="prompt-title">
       <div class="modal-header">
         <h2 id="prompt-title">New folder</h2>
-        <button class="icon-btn modal-close" aria-label="Close">&times;</button>
+        <button class="modal-x modal-close" aria-label="Close">&times;</button>
       </div>
       <form id="prompt-form" class="modal-body">
         <label class="field">
@@ -213,8 +214,8 @@
         </label>
         <p id="prompt-error" class="form-error hidden"></p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="prompt-submit">Save</button>
+          <button type="button" class="g-btn modal-close">Cancel</button>
+          <button type="submit" class="g-btn g-btn-blue" id="prompt-submit">OK</button>
         </div>
       </form>
     </div>
@@ -223,7 +224,7 @@
     <div id="move-modal" class="modal hidden" role="dialog" aria-labelledby="move-title">
       <div class="modal-header">
         <h2 id="move-title">Move item</h2>
-        <button class="icon-btn modal-close" aria-label="Close">&times;</button>
+        <button class="modal-x modal-close" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
         <div class="move-drive-tabs" id="move-drive-tabs"></div>
@@ -231,8 +232,8 @@
         <div class="move-list" id="move-list"></div>
         <p id="move-error" class="form-error hidden"></p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
-          <button type="button" class="btn btn-primary" id="move-submit">Move here</button>
+          <button type="button" class="g-btn modal-close">Cancel</button>
+          <button type="button" class="g-btn g-btn-blue" id="move-submit">Move here</button>
         </div>
       </div>
     </div>
@@ -240,14 +241,14 @@
     <!-- Confirm Delete Modal -->
     <div id="confirm-modal" class="modal hidden" role="dialog" aria-labelledby="confirm-title">
       <div class="modal-header">
-        <h2 id="confirm-title">Delete item?</h2>
-        <button class="icon-btn modal-close" aria-label="Close">&times;</button>
+        <h2 id="confirm-title">Remove item?</h2>
+        <button class="modal-x modal-close" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
         <p id="confirm-message"></p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary modal-close">Cancel</button>
-          <button type="button" class="btn btn-danger" id="confirm-submit">Delete</button>
+          <button type="button" class="g-btn modal-close">Cancel</button>
+          <button type="button" class="g-btn g-btn-red" id="confirm-submit">Remove</button>
         </div>
       </div>
     </div>
@@ -257,20 +258,20 @@
       <div class="modal-header">
         <h2 id="preview-title" class="truncate"></h2>
         <div class="preview-header-actions">
-          <a id="preview-download" class="btn btn-secondary" download>Download</a>
-          <button class="icon-btn modal-close" aria-label="Close">&times;</button>
+          <a id="preview-download" class="g-btn" download>Download</a>
+          <button class="modal-x modal-close" aria-label="Close">&times;</button>
         </div>
       </div>
       <div id="preview-body" class="preview-body"></div>
       <div class="preview-nav">
-        <button id="preview-prev" class="btn btn-secondary">← Previous</button>
+        <button id="preview-prev" class="g-btn" type="button">← Previous</button>
         <span id="preview-meta" class="preview-meta"></span>
-        <button id="preview-next" class="btn btn-secondary">Next →</button>
+        <button id="preview-next" class="g-btn" type="button">Next →</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast container -->
+  <!-- Toast container (2015 yellow/dark butterbar) -->
   <div id="toast-container" class="toast-container"></div>
 
   <script src="/app.js"></script>
