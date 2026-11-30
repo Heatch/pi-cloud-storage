@@ -1,0 +1,48 @@
+services:
+  copyparty:
+    image: copyparty/ac:latest
+    container_name: cloud-copyparty
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - ./copyparty:/cfg:ro
+      - ${CLOUD_ROOT}/public:/w/public
+      - ${CLOUD_ROOT}/private:/w/private
+      - ${CLOUD_ROOT}/.hist:/hist
+    mem_limit: 768m
+    cpus: 2.0
+    logging: &log
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: cloud-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./ui:/srv/ui:ro
+      - usage:/srv/usage:ro
+    depends_on:
+      - copyparty
+    mem_limit: 128m
+    logging: *log
+
+  usage:
+    image: alpine:3
+    container_name: cloud-usage
+    restart: unless-stopped
+    volumes:
+      - ${CLOUD_ROOT}:/data:ro
+      - ./scripts/usage-loop.sh:/usage-loop.sh:ro
+      - usage:/out
+    command: ["sh", "/usage-loop.sh"]
+    mem_limit: 16m
+    logging: *log
+
+volumes:
+  usage:

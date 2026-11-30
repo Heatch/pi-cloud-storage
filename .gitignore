@@ -1,0 +1,16 @@
+# Secrets & host-specific config
+.env
+copyparty/copyparty.conf
+
+# Runtime / data (never commit user files)
+data/
+hist/
+*.img
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/

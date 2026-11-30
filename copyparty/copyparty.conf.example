@@ -1,0 +1,26 @@
+[global]
+  rp-loc: /cp
+  rproxy: 1
+  xff-src: lan
+  usernames
+  hist: /hist
+  e2dsa
+  ah-alg: argon2
+  ah-salt: __REPLACE_WITH_RANDOM_SALT__
+  no-robots
+  name: Geraldo Cloud
+  theme: 2
+
+[accounts]
+  heatch: __REPLACE_WITH_ARGON2_HASH__
+
+[/public]
+  /w/public
+  accs:
+    rwmd: *
+    A: heatch
+
+[/private]
+  /w/private
+  accs:
+    A: heatch

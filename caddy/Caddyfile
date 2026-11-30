@@ -1,0 +1,25 @@
+:80 {
+	encode zstd gzip
+
+	handle /usage.json {
+		root * /srv/usage
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	handle /cp* {
+		reverse_proxy copyparty:3923 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv/ui
+		try_files {path} /index.html
+		file_server
+	}
+
+	request_body {
+		max_size 0
+	}
+}
